@@ -1,0 +1,16 @@
+# Changelog
+
+## 1.0.0 (2026-12-12)
+
+
+### Features
+
+* build minimal LGPL FFmpeg for macOS arm64, Windows x64 and Linux ([43dec1a](https://github.com/dacsang97/ffmpeg-build/commit/43dec1ada955bc9960feab03452aa534e9f170ab))
+* release with Release Please and check upstream sources weekly ([ebc0f32](https://github.com/dacsang97/ffmpeg-build/commit/ebc0f32b64282800fdea26e1886196de15b9f2e5))
+
+
+### Bug Fixes
+
+* build macOS on the supported macos-15 runner ([5e13d8e](https://github.com/dacsang97/ffmpeg-build/commit/5e13d8eed90761e192d50e230c301dfd7869ed2e))
+* extract the Windows archive with 7z on the Windows runner ([4c9aaf6](https://github.com/dacsang97/ffmpeg-build/commit/4c9aaf60b7d253d39b5871e38bb634b0c68203bc))
+* pass the numeric Main profile to h264_mf and check the encoded profile ([d07aa44](https://github.com/dacsang97/ffmpeg-build/commit/d07aa445867ba59806c3bba4f7d4ed93e1f6f9c7))
