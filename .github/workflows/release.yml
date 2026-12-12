@@ -1,0 +1,85 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-arm64
+            runner: macos-14
+          - platform: windows-amd64
+            runner: ubuntu-24.04
+          - platform: linux-amd64
+            runner: ubuntu-22.04
+          - platform: linux-arm64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nasm pkg-config xz-utils zip gnupg
+          if [ "${{ matrix.platform }}" = windows-amd64 ]; then
+            sudo apt-get install -y --no-install-recommends mingw-w64
+          fi
+      - name: Build
+        run: scripts/build.sh ${{ matrix.platform }}
+      - name: Smoke test
+        if: matrix.platform != 'windows-amd64'
+        run: scripts/smoke-test.sh build/${{ matrix.platform }}/ffmpeg-*/bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  # The Windows binaries are cross-built; prove they run and encode on Windows.
+  windows-smoke:
+    needs: build
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-amd64
+          path: dist
+      - name: Smoke test
+        shell: bash
+        run: |
+          cd dist && unzip -q ./*.zip && cd ..
+          scripts/smoke-test.sh "$(ls -d dist/ffmpeg-*/bin)"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, windows-smoke]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Add sources and checksums
+        run: |
+          scripts/fetch-sources.sh
+          cp sources/ffmpeg-*.tar.xz sources/openh264-*.tar.gz dist/
+          cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file RELEASE-NOTES.md
