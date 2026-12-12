@@ -6,7 +6,7 @@ mix, H.264/AAC MP4 output.
 
 | Platform | Built on | H.264 encoder |
 |---|---|---|
-| `darwin-arm64` | macOS 14 runner | VideoToolbox (hardware, Apple software fallback) |
+| `darwin-arm64` | macOS 15 runner | VideoToolbox (hardware, Apple software fallback) |
 | `windows-amd64` | Ubuntu + mingw-w64 (smoke-tested on Windows) | Media Foundation (hardware MFT, Microsoft software MFT fallback) |
 | `linux-amd64`, `linux-arm64` | Ubuntu 22.04 runners | OpenH264 2.7.0, static, built from source |
 
