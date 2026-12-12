@@ -1,0 +1,47 @@
+name: update-sources
+
+# Weekly: if FFmpeg or OpenH264 has a newer release, open (or refresh) a PR that
+# bumps versions.sh with verified checksums, then run the build on that branch.
+# Merging it lets Release Please cut the next release.
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check upstream releases
+        id: check
+        run: |
+          summary="$(scripts/check-updates.sh)"
+          echo "summary=$summary" >> "$GITHUB_OUTPUT"
+          echo "${summary:-up to date}"
+      - name: Open or update the PR
+        if: steps.check.outputs.summary != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUMMARY: ${{ steps.check.outputs.summary }}
+        run: |
+          branch=update-sources
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git commit -am "feat(deps): update $SUMMARY"
+          git push --force origin "$branch"
+          title="feat(deps): update $SUMMARY"
+          if gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$branch" --title "$title"
+          else
+            gh pr create --head "$branch" --base main --title "$title" \
+              --body "Automated weekly check. The new versions and SHA-256 in \`versions.sh\` were verified (the FFmpeg tarball signature against \`keys/ffmpeg-devel.asc\`). The build runs on this branch; merge when it is green, then merge the Release Please PR."
+          fi
+          # A PR opened with GITHUB_TOKEN triggers no pull_request run; dispatch the build on the branch.
+          gh workflow run build.yml --ref "$branch"

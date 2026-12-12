@@ -1,9 +1,11 @@
 name: build
 
+# Every push and PR builds and smoke-tests all four platforms. On main, Release
+# Please keeps a release PR open; merging it tags vX.Y.Z and this same run
+# uploads the archives, source tarballs and SHA256SUMS to that release.
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -11,6 +13,22 @@ permissions:
   contents: read
 
 jobs:
+  release-please:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
   build:
     strategy:
       fail-fast: false
@@ -62,9 +80,9 @@ jobs:
           cd dist && unzip -q ./*.zip && cd ..
           scripts/smoke-test.sh "$(ls -d dist/ffmpeg-*/bin)"
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, windows-smoke]
+  publish:
+    needs: [release-please, build, windows-smoke]
+    if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -79,7 +97,8 @@ jobs:
           scripts/fetch-sources.sh
           cp sources/ffmpeg-*.tar.xz sources/openh264-*.tar.gz dist/
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
-      - name: Publish
+      - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file RELEASE-NOTES.md
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh release upload "$TAG" dist/* --clobber

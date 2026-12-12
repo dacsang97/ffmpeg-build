@@ -5,7 +5,7 @@
 #   linux-amd64    native, H.264 through a static OpenH264 (BSD-2-Clause)
 #   linux-arm64    native, same as linux-amd64
 # No GPL or nonfree code, no network protocols, only the components a local
-# video editor needs. Output: dist/ffmpeg-<version>-<rev>-<platform>.{tar.xz,zip}
+# video editor needs. Output: dist/ffmpeg-<version>-<platform>.{tar.xz,zip}
 set -euo pipefail
 platform="${1:?usage: scripts/build.sh <darwin-arm64|windows-amd64|linux-amd64|linux-arm64>}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -13,7 +13,7 @@ source "$root/versions.sh"
 jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
 work="$root/build/$platform"
 prefix="$work/prefix"
-name="ffmpeg-${FFMPEG_VERSION}-${BUILD_REVISION}-${platform}"
+name="ffmpeg-${FFMPEG_VERSION}-${platform}"
 stage="$work/$name"
 rm -rf "$work" && mkdir -p "$prefix" "$stage/bin" "$root/dist"
 
@@ -22,8 +22,8 @@ tar -xf "$root/sources/ffmpeg-${FFMPEG_VERSION}.tar.xz" -C "$work"
 
 join() { local IFS=,; echo "$*"; }
 decoders=(h264 hevc mpeg4 mpeg2video mjpeg prores vp8 vp9 png aac aac_latm mp3 mp3float alac flac vorbis opus
-  pcm_s16le pcm_s16be pcm_s24le pcm_s32le pcm_f32le pcm_u8)
-encoders=(aac)
+  pcm_s16le pcm_s16be pcm_s24le pcm_s32le pcm_f32le pcm_f64le pcm_u8 wrapped_avframe)
+encoders=(aac wrapped_avframe pcm_s16le)
 demuxers=(mov matroska mp3 wav flac ogg aac)
 muxers=(mp4 mov null hash)
 parsers=(h264 hevc mpeg4video mpegvideo mjpeg vp8 vp9 aac aac_latm mpegaudio flac opus vorbis)
@@ -92,7 +92,7 @@ if [ -d "$work/openh264-${OPENH264_VERSION}" ]; then
   cp "$work/openh264-${OPENH264_VERSION}/LICENSE" "$stage/licenses/OpenH264-LICENSE"
 fi
 cat > "$stage/BUILD-INFO.txt" <<INFO
-FFmpeg ${FFMPEG_VERSION} (LGPL-2.1-or-later), build revision ${BUILD_REVISION}, platform ${platform}
+FFmpeg ${FFMPEG_VERSION} (LGPL-2.1-or-later), recipe release $(cat "$root/version.txt"), platform ${platform}
 Source: https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz sha256 ${FFMPEG_SHA256}
 $( [ -d "$work/openh264-${OPENH264_VERSION}" ] && echo "OpenH264 ${OPENH264_VERSION} (BSD-2-Clause): https://github.com/cisco/openh264/archive/refs/tags/v${OPENH264_VERSION}.tar.gz sha256 ${OPENH264_SHA256}" )
 Recipe: https://github.com/dacsang97/ffmpeg-build (scripts/build.sh)
