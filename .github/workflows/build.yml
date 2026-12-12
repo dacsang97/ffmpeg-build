@@ -77,7 +77,7 @@ jobs:
       - name: Smoke test
         shell: bash
         run: |
-          cd dist && unzip -q ./*.zip && cd ..
+          7z x -y -odist dist/*.zip > /dev/null
           scripts/smoke-test.sh "$(ls -d dist/ffmpeg-*/bin)"
 
   publish:
