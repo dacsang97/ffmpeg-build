@@ -84,8 +84,10 @@ echo "look and overlay: $frames frames"
   -map "[v]" -map "[ac]" $encoded -b:v 4000000 -c:a aac "$out/transition.mp4"
 frames="$("$ffprobe" -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$out/transition.mp4")"
 [ "$frames" = "60" ] || { echo "transition gave $frames frames, want 60" >&2; exit 1; }
-streams="$("$ffprobe" -v error -show_entries stream=codec_type -of csv=p=0 "$out/transition.mp4" | sort -u | tr '\n' ' ')"
-[ "$streams" = "audio video " ] || { echo "transition streams: $streams" >&2; exit 1; }
+streams="$("$ffprobe" -v error -show_entries stream=codec_type -of csv=p=0 "$out/transition.mp4" | tr -d '\r')"
+for want in audio video; do
+  grep -qx "$want" <<<"$streams" || { echo "transition streams: $streams" >&2; exit 1; }
+done
 echo "transition: $frames frames"
 # A join that mixes a plain cut and a transition: two shots concatenated, then a wipe into a
 # third. Concat's timestamps go back on the frame grid before xfade reads them.
