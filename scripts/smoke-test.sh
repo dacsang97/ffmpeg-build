@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Proves a built pair runs, is LGPL, refuses network input and encodes a short
 # H.264/AAC MP4 with the platform encoder (hardware attempt, then CPU fallback),
-# from a generated source and from each still image format.
+# from a generated source and from each still image format, and runs an editor's look,
+# fade and picture overlay.
 set -euo pipefail
 bin="${1:?usage: scripts/smoke-test.sh <bin dir>}"
 exe=""
@@ -61,6 +62,18 @@ for still in jpg png webp; do
   [ "$frames" = "60" ] || { echo "still.$still gave $frames frames, want 60" >&2; exit 1; }
   echo "still.$still: $size, $frames frames"
 done
+# A clip look, a fade through black and a turned, faded picture shown on frames 10..50 only.
+look="format=gbrp,colorchannelmixer=rr=0.6:rg=0.3:rb=0.1:gr=0.3:gg=0.6:gb=0.1:br=0.3:bg=0.3:bb=0.4"
+look="$look,lutrgb=r='clip(val*1.1,0,255)':g='clip(val*1.1,0,255)':b='clip(val*1.1,0,255)',gblur=sigma=2,vignette=angle=0.6"
+picture="format=rgba,scale=160:90,rotate=a=-0.2:ow=rotw(-0.2):oh=roth(-0.2):c=none,colorchannelmixer=aa=0.8"
+picture="$picture,loop=loop=-1:size=1,setpts=N/30/TB,trim=end_frame=60,fade=t=in:start_frame=0:nb_frames=10:alpha=1"
+# shellcheck disable=SC2086
+"$ffmpeg" -nostdin -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -i "$fixtures/still.png" \
+  -filter_complex "[0:v]trim=end_frame=60,$look,fade=t=in:start_frame=0:nb_frames=10,format=yuv420p[base];[1:v]$picture[pic];[base][pic]overlay=x=100:y=100:enable='between(n,10,50)':eof_action=pass,format=yuv420p[v]" \
+  -map "[v]" $encoded -b:v 4000000 "$out/overlay.mp4"
+frames="$("$ffprobe" -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$out/overlay.mp4")"
+[ "$frames" = "60" ] || { echo "look and overlay gave $frames frames, want 60" >&2; exit 1; }
+echo "look and overlay: $frames frames"
 if "$ffprobe" -v error -protocol_whitelist file -i "https://example.com/a.mp4" 2>/dev/null; then
   echo "network input was opened" >&2
   exit 1
