@@ -87,6 +87,17 @@ frames="$("$ffprobe" -v error -select_streams v:0 -count_frames -show_entries st
 streams="$("$ffprobe" -v error -show_entries stream=codec_type -of csv=p=0 "$out/transition.mp4" | sort -u | tr '\n' ' ')"
 [ "$streams" = "audio video " ] || { echo "transition streams: $streams" >&2; exit 1; }
 echo "transition: $frames frames"
+# A join that mixes a plain cut and a transition: two shots concatenated, then a wipe into a
+# third. Concat's timestamps go back on the frame grid before xfade reads them.
+# shellcheck disable=SC2086
+"$ffmpeg" -nostdin -hide_banner -loglevel error -y \
+  -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i testsrc2=size=1280x720:rate=30 \
+  -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440:sample_rate=48000 \
+  -filter_complex "[0:v]trim=end_frame=20,setpts=PTS-STARTPTS[a];[1:v]trim=end_frame=20,setpts=PTS-STARTPTS[b];[2:v]trim=end_frame=40,setpts=PTS-STARTPTS,format=yuv420p[c];[a][b]concat=n=2:v=1:a=0,settb=1/30,setpts=N[ab];[ab][c]xfade=transition=wipeleft:duration=0.666667:offset=0.666667[v];[3:a]atrim=end_sample=96000,asetpts=N/SR/TB[ac]" \
+  -map "[v]" -map "[ac]" $encoded -b:v 4000000 -c:a aac "$out/join.mp4"
+frames="$("$ffprobe" -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$out/join.mp4")"
+[ "$frames" = "60" ] || { echo "cut then transition gave $frames frames, want 60" >&2; exit 1; }
+echo "cut then transition: $frames frames"
 if "$ffprobe" -v error -protocol_whitelist file -i "https://example.com/a.mp4" 2>/dev/null; then
   echo "network input was opened" >&2
   exit 1

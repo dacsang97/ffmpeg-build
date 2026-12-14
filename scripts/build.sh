@@ -35,7 +35,7 @@ bsfs=(h264_mp4toannexb hevc_mp4toannexb aac_adtstoasc extract_extradata vp9_supe
 filters=(buffer buffersink abuffer abuffersink null anull copy acopy format aformat scale crop pad setsar setdar
   fps tpad trim atrim setpts asetpts concat aresample volume apad anullsrc amix alimiter afade adelay aloop
   transpose hflip vflip rotate split asplit testsrc2 sine
-  overlay loop fade colorchannelmixer lutrgb gblur vignette xfade acrossfade)
+  overlay loop fade colorchannelmixer lutrgb gblur vignette xfade acrossfade settb)
 protocols=(file pipe)
 common=(
   --disable-everything --disable-autodetect --disable-network --disable-doc --disable-debug
