@@ -21,12 +21,13 @@ rm -rf "$work" && mkdir -p "$prefix" "$stage/bin" "$root/dist"
 tar -xf "$root/sources/ffmpeg-${FFMPEG_VERSION}.tar.xz" -C "$work"
 
 join() { local IFS=,; echo "$*"; }
-decoders=(h264 hevc mpeg4 mpeg2video mjpeg prores vp8 vp9 png aac aac_latm mp3 mp3float alac flac vorbis opus
+# Still images (JPEG, PNG, WebP) are read as one-frame inputs; PNG needs zlib on every platform.
+decoders=(h264 hevc mpeg4 mpeg2video mjpeg prores vp8 vp9 png webp aac aac_latm mp3 mp3float alac flac vorbis opus
   pcm_s16le pcm_s16be pcm_s24le pcm_s32le pcm_f32le pcm_f64le pcm_u8 wrapped_avframe)
 encoders=(aac wrapped_avframe pcm_s16le)
-demuxers=(mov matroska mp3 wav flac ogg aac)
+demuxers=(mov matroska mp3 wav flac ogg aac image2 image_jpeg_pipe image_png_pipe image_webp_pipe)
 muxers=(mp4 mov null hash)
-parsers=(h264 hevc mpeg4video mpegvideo mjpeg vp8 vp9 aac aac_latm mpegaudio flac opus vorbis)
+parsers=(h264 hevc mpeg4video mpegvideo mjpeg png webp vp8 vp9 aac aac_latm mpegaudio flac opus vorbis)
 bsfs=(h264_mp4toannexb hevc_mp4toannexb aac_adtstoasc extract_extradata vp9_superframe_split)
 filters=(buffer buffersink abuffer abuffersink null anull copy acopy format aformat scale crop pad setsar setdar
   fps tpad trim atrim setpts asetpts concat aresample volume apad anullsrc amix alimiter afade adelay aloop
@@ -36,7 +37,7 @@ common=(
   --disable-everything --disable-autodetect --disable-network --disable-doc --disable-debug
   --disable-ffplay --disable-gpl --disable-nonfree --enable-static --disable-shared
   --enable-avcodec --enable-avformat --enable-avfilter --enable-swscale --enable-swresample
-  --enable-indev=lavfi
+  --enable-indev=lavfi --enable-zlib
   --enable-decoder="$(join "${decoders[@]}")" --enable-demuxer="$(join "${demuxers[@]}")"
   --enable-muxer="$(join "${muxers[@]}")" --enable-parser="$(join "${parsers[@]}")"
   --enable-bsf="$(join "${bsfs[@]}")" --enable-filter="$(join "${filters[@]}")"
@@ -51,7 +52,7 @@ build_openh264() { # extra make args...
 case "$platform" in
   darwin-arm64)
     encoders+=(h264_videotoolbox)
-    extra=(--enable-videotoolbox --enable-audiotoolbox --enable-zlib --arch=arm64
+    extra=(--enable-videotoolbox --enable-audiotoolbox --arch=arm64
       --extra-cflags="-mmacosx-version-min=${MACOS_MIN_VERSION}" --extra-ldflags="-mmacosx-version-min=${MACOS_MIN_VERSION}")
     exe=""
     ;;
@@ -63,6 +64,8 @@ case "$platform" in
     ;;
   linux-amd64 | linux-arm64)
     build_openh264 USE_ASM=No
+    # Link zlib from its static archive (zlib1g-dev), found before the shared one through -L$prefix/lib.
+    cp "$(${CC:-gcc} -print-file-name=libz.a)" "$prefix/lib/libz.a"
     encoders+=(libopenh264)
     export PKG_CONFIG_PATH="$prefix/lib/pkgconfig:$prefix/lib64/pkgconfig"
     extra=(--enable-libopenh264 --enable-pthreads --pkg-config-flags=--static

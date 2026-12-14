@@ -49,9 +49,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends nasm pkg-config xz-utils zip gnupg
+          sudo apt-get install -y --no-install-recommends nasm pkg-config xz-utils zip gnupg zlib1g-dev
           if [ "${{ matrix.platform }}" = windows-amd64 ]; then
-            sudo apt-get install -y --no-install-recommends mingw-w64
+            sudo apt-get install -y --no-install-recommends mingw-w64 libz-mingw-w64-dev
           fi
       - name: Build
         run: scripts/build.sh ${{ matrix.platform }}

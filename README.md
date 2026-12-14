@@ -2,7 +2,7 @@
 
 Reproducible, minimal **LGPL-2.1-or-later** builds of FFmpeg and FFprobe for a local
 video editor: trim, crop, scale, pad, frame-rate conversion, concat, audio resample and
-mix, H.264/AAC MP4 output.
+mix, still images (JPEG, PNG, WebP) as one-frame inputs, H.264/AAC MP4 output.
 
 | Platform | Built on | H.264 encoder |
 |---|---|---|
