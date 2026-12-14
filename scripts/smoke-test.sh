@@ -100,6 +100,14 @@ echo "transition: $frames frames"
 frames="$("$ffprobe" -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$out/join.mp4")"
 [ "$frames" = "60" ] || { echo "cut then transition gave $frames frames, want 60" >&2; exit 1; }
 echo "cut then transition: $frames frames"
+# A finish: dancing grain, scan lines and a warm leak blended over the picture.
+# shellcheck disable=SC2086
+"$ffmpeg" -nostdin -hide_banner -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=sample_rate=48000 \
+  -filter_complex "[0:v]trim=end_frame=60,setpts=PTS-STARTPTS,format=yuv420p[base];gradients=size=1280x720:rate=30:c0=0xffd9a0@0.35:c1=black@0:speed=0[leak];[base]noise=alls=20:allf=t+u,drawgrid=width=iw:height=4:thickness=1:color=black@0.25[grained];[grained][leak]blend=all_mode=screen:shortest=1,format=yuv420p[v];[1:a]atrim=end_sample=96000,asetpts=N/SR/TB[a]" \
+  -map "[v]" -map "[a]" $encoded -b:v 4000000 -c:a aac "$out/finish.mp4"
+frames="$("$ffprobe" -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$out/finish.mp4")"
+[ "$frames" = "60" ] || { echo "finish gave $frames frames, want 60" >&2; exit 1; }
+echo "finish: $frames frames"
 if "$ffprobe" -v error -protocol_whitelist file -i "https://example.com/a.mp4" 2>/dev/null; then
   echo "network input was opened" >&2
   exit 1
