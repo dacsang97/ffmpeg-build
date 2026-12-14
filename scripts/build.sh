@@ -21,6 +21,8 @@ rm -rf "$work" && mkdir -p "$prefix" "$stage/bin" "$root/dist"
 tar -xf "$root/sources/ffmpeg-${FFMPEG_VERSION}.tar.xz" -C "$work"
 
 join() { local IFS=,; echo "$*"; }
+# An editor's clip looks (colour matrix, brightness/contrast curve, blur, vignette), fades through
+# black, and still pictures laid over the video (looped, faded, turned) need the last filter row.
 # Still images (JPEG, PNG, WebP) are read as one-frame inputs; PNG needs zlib on every platform.
 decoders=(h264 hevc mpeg4 mpeg2video mjpeg prores vp8 vp9 png webp aac aac_latm mp3 mp3float alac flac vorbis opus
   pcm_s16le pcm_s16be pcm_s24le pcm_s32le pcm_f32le pcm_f64le pcm_u8 wrapped_avframe)
@@ -31,7 +33,8 @@ parsers=(h264 hevc mpeg4video mpegvideo mjpeg png webp vp8 vp9 aac aac_latm mpeg
 bsfs=(h264_mp4toannexb hevc_mp4toannexb aac_adtstoasc extract_extradata vp9_superframe_split)
 filters=(buffer buffersink abuffer abuffersink null anull copy acopy format aformat scale crop pad setsar setdar
   fps tpad trim atrim setpts asetpts concat aresample volume apad anullsrc amix alimiter afade adelay aloop
-  transpose hflip vflip rotate split asplit testsrc2 sine)
+  transpose hflip vflip rotate split asplit testsrc2 sine
+  overlay loop fade colorchannelmixer lutrgb gblur vignette)
 protocols=(file pipe)
 common=(
   --disable-everything --disable-autodetect --disable-network --disable-doc --disable-debug
