@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/dacsang97/ffmpeg-build/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+
+### Features
+
+* add the finish filters (noise, drawgrid, gradients, blend) ([#8](https://github.com/dacsang97/ffmpeg-build/issues/8)) ([4d9e9d5](https://github.com/dacsang97/ffmpeg-build/commit/4d9e9d597a1ed7d855087d779791f56955572b4a))
+
 ## [1.3.0](https://github.com/dacsang97/ffmpeg-build/compare/v1.2.0...v1.3.0) (2026-12-14)
 
 
