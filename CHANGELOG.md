@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/dacsang97/ffmpeg-build/compare/v1.0.0...v1.1.0) (2026-12-14)
+
+
+### Features
+
+* read still images (JPEG, PNG, WebP) as one-frame inputs ([#2](https://github.com/dacsang97/ffmpeg-build/issues/2)) ([fedc2b3](https://github.com/dacsang97/ffmpeg-build/commit/fedc2b399b4f5a884d04074b59e9356311b76504))
+
 ## 1.0.0 (2026-12-12)
 
 
