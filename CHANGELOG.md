@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/dacsang97/ffmpeg-build/compare/v1.2.0...v1.3.0) (2026-12-14)
+
+
+### Features
+
+* add the transitions filters (xfade, acrossfade) ([#6](https://github.com/dacsang97/ffmpeg-build/issues/6)) ([5178ac6](https://github.com/dacsang97/ffmpeg-build/commit/5178ac644702f7cbf5e18c0888fdc50ba7a5209a))
+
 ## [1.2.0](https://github.com/dacsang97/ffmpeg-build/compare/v1.1.0...v1.2.0) (2026-12-14)
 
 
