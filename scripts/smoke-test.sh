@@ -74,6 +74,19 @@ picture="$picture,loop=loop=-1:size=1,setpts=N/30/TB,trim=end_frame=60,fade=t=in
 frames="$("$ffprobe" -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$out/overlay.mp4")"
 [ "$frames" = "60" ] || { echo "look and overlay gave $frames frames, want 60" >&2; exit 1; }
 echo "look and overlay: $frames frames"
+# A transition mixes two shots at a cut: 40 frames each, 20 frames of dissolve, 60 frames out,
+# with the sound crossfaded over the same 20 frames.
+# shellcheck disable=SC2086
+"$ffmpeg" -nostdin -hide_banner -loglevel error -y \
+  -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i testsrc2=size=1280x720:rate=30 \
+  -f lavfi -i sine=frequency=330:sample_rate=48000 -f lavfi -i sine=frequency=550:sample_rate=48000 \
+  -filter_complex "[0:v]trim=end_frame=40,setpts=PTS-STARTPTS,format=yuv420p[a];[1:v]trim=end_frame=40,setpts=PTS-STARTPTS,format=yuv420p[b];[a][b]xfade=transition=dissolve:duration=0.666667:offset=0.666667[v];[2:a]atrim=end_sample=64000,asetpts=N/SR/TB[a1];[3:a]atrim=end_sample=64000,asetpts=N/SR/TB[a2];[a1][a2]acrossfade=d=0.666667:c1=tri:c2=tri[ac]" \
+  -map "[v]" -map "[ac]" $encoded -b:v 4000000 -c:a aac "$out/transition.mp4"
+frames="$("$ffprobe" -v error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$out/transition.mp4")"
+[ "$frames" = "60" ] || { echo "transition gave $frames frames, want 60" >&2; exit 1; }
+streams="$("$ffprobe" -v error -show_entries stream=codec_type -of csv=p=0 "$out/transition.mp4" | sort -u | tr '\n' ' ')"
+[ "$streams" = "audio video " ] || { echo "transition streams: $streams" >&2; exit 1; }
+echo "transition: $frames frames"
 if "$ffprobe" -v error -protocol_whitelist file -i "https://example.com/a.mp4" 2>/dev/null; then
   echo "network input was opened" >&2
   exit 1
