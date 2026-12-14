@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/dacsang97/ffmpeg-build/compare/v1.1.0...v1.2.0) (2026-12-14)
+
+
+### Features
+
+* add the filters for clip looks, fades and picture overlays ([#4](https://github.com/dacsang97/ffmpeg-build/issues/4)) ([f86a23a](https://github.com/dacsang97/ffmpeg-build/commit/f86a23aa93daf41c8384c1ab5fb19578047b6854))
+
 ## [1.1.0](https://github.com/dacsang97/ffmpeg-build/compare/v1.0.0...v1.1.0) (2026-12-14)
 
 
